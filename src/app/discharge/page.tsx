@@ -8,6 +8,8 @@ import {
   removePatient,
 } from "@/lib/store";
 import { Patient, CURE_STREAK_DAYS } from "@/lib/types";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 export default function DischargePage() {
   const [eligible, setEligible] = useState<Patient[]>([]);
@@ -54,8 +56,7 @@ export default function DischargePage() {
     if (!confirm(`Discharge all ${eligible.length} eligible patients?`)) return;
     let success = 0;
     for (const p of eligible) {
-      const r = dischargePatient(p.id);
-      if (r.success) success++;
+      if (dischargePatient(p.id).success) success++;
     }
     setMessage({ type: "success", text: `${success} patients discharged.` });
     refresh();
@@ -65,8 +66,7 @@ export default function DischargePage() {
     if (!confirm(`Remove all ${cured.length} discharged patients from the system?`)) return;
     let success = 0;
     for (const p of cured) {
-      const r = removePatient(p.id);
-      if (r.success) success++;
+      if (removePatient(p.id).success) success++;
     }
     setMessage({ type: "success", text: `${success} patients removed from system.` });
     refresh();
@@ -80,144 +80,143 @@ export default function DischargePage() {
   const totalPending = eligible.length + cured.length;
 
   return (
-    <div className="p-6 max-w-4xl">
-      <h1 className="text-2xl font-bold mb-2">✅ Discharge Queue</h1>
-      <p className="text-sm text-slate-500 mb-6">
-        {totalPending > 0
-          ? `${totalPending} patient(s) need attention`
-          : "All clear — no pending actions"}
-      </p>
+    <div className="p-6 max-w-4xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">✅ Discharge Queue</h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          {totalPending > 0
+            ? `${totalPending} patient(s) need attention`
+            : "All clear — no pending actions"}
+        </p>
+      </div>
 
       {message && (
         <div
-          className={`mb-4 p-3 rounded-lg text-sm font-medium ${
+          className={`p-3 rounded-lg text-sm font-medium border ${
             message.type === "success"
-              ? "bg-green-100 text-green-800 border border-green-200"
-              : "bg-red-100 text-red-800 border border-red-200"
+              ? "bg-green-100 text-green-800 border-green-200"
+              : "bg-red-100 text-red-800 border-red-200"
           }`}
         >
           {message.text}
         </div>
       )}
 
-      {/* Section 1: Ready for Discharge (active with 3-day streak) */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-semibold">
-            Ready for Discharge{" "}
-            <span className="text-sm font-normal text-slate-400">
-              ({eligible.length})
-            </span>
-          </h2>
-          {eligible.length > 1 && (
-            <button
-              onClick={handleDischargeAll}
-              className="text-xs px-3 py-1.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
-            >
-              Discharge All ({eligible.length})
-            </button>
-          )}
-        </div>
-
-        {eligible.length === 0 ? (
-          <div className="bg-white rounded-xl border p-6 text-center text-sm text-slate-400">
-            No patients currently eligible. Auto-discharge happens after{" "}
-            {CURE_STREAK_DAYS} days without fever.
+      {/* Ready for Discharge */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle>Ready for Discharge</CardTitle>
+            <CardDescription>
+              {eligible.length} patient(s) with {CURE_STREAK_DAYS} days without fever
+            </CardDescription>
           </div>
-        ) : (
-          <div className="space-y-2">
-            {eligible.map((p) => {
-              const lastTemp = [...p.temperatureRecords]
-                .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-                .slice(0, CURE_STREAK_DAYS);
-              return (
+          {eligible.length > 1 && (
+            <Button variant="default" size="sm" onClick={handleDischargeAll}>
+              Discharge All ({eligible.length})
+            </Button>
+          )}
+        </CardHeader>
+        <CardContent>
+          {eligible.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-4">
+              No patients currently eligible. Auto-discharge happens after{" "}
+              {CURE_STREAK_DAYS} days without fever.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {eligible.map((p) => {
+                const lastTemp = [...p.temperatureRecords]
+                  .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+                  .slice(0, CURE_STREAK_DAYS);
+                return (
+                  <div
+                    key={p.id}
+                    className="flex items-center justify-between p-4 border rounded-lg"
+                  >
+                    <div>
+                      <p className="font-medium">{p.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Room {p.roomNumber} · Admitted{" "}
+                        {new Date(p.admissionDate).toLocaleDateString()}
+                      </p>
+                      <div className="flex gap-1 mt-1 flex-wrap">
+                        {lastTemp.map((t) => (
+                          <span
+                            key={t.id}
+                            className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full"
+                          >
+                            {t.date}: {t.temperature}°C
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <Button
+                      size="sm"
+                      onClick={() => handleDischarge(p.id)}
+                    >
+                      Discharge
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Remove from System */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle>Remove from System</CardTitle>
+            <CardDescription>
+              {cured.length} discharged patient(s) pending cleanup
+            </CardDescription>
+          </div>
+          {cured.length > 1 && (
+            <Button variant="destructive" size="sm" onClick={handleRemoveAllCured}>
+              Remove All ({cured.length})
+            </Button>
+          )}
+        </CardHeader>
+        <CardContent>
+          {cured.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-4">
+              No discharged patients pending removal.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {cured.map((p) => (
                 <div
                   key={p.id}
-                  className="bg-white rounded-xl border p-4 flex items-center justify-between"
+                  className="flex items-center justify-between p-4 border rounded-lg"
                 >
                   <div>
-                    <h3 className="font-semibold">{p.name}</h3>
-                    <p className="text-xs text-slate-500">
-                      Room {p.roomNumber} · Admitted{" "}
-                      {new Date(p.admissionDate).toLocaleDateString()}
+                    <p className="font-medium">{p.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Room {p.roomNumber} · Cured on{" "}
+                      {p.curedDate
+                        ? new Date(p.curedDate).toLocaleDateString()
+                        : "—"}
                     </p>
-                    <div className="flex gap-1 mt-1 flex-wrap">
-                      {lastTemp.map((t) => (
-                        <span
-                          key={t.id}
-                          className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full"
-                        >
-                          {t.date}: {t.temperature}°C
-                        </span>
-                      ))}
-                    </div>
+                    <p className="text-xs text-green-600 font-medium mt-1">
+                      ✓ Completed treatment
+                    </p>
                   </div>
-                  <button
-                    onClick={() => handleDischarge(p.id)}
-                    className="px-4 py-1.5 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => handleRemove(p.id)}
                   >
-                    Discharge
-                  </button>
+                    Remove
+                  </Button>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Section 2: Already Discharged (cured, pending removal) */}
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-semibold">
-            Discharged — Remove from System{" "}
-            <span className="text-sm font-normal text-slate-400">
-              ({cured.length})
-            </span>
-          </h2>
-          {cured.length > 1 && (
-            <button
-              onClick={handleRemoveAllCured}
-              className="text-xs px-3 py-1.5 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-            >
-              Remove All ({cured.length})
-            </button>
+              ))}
+            </div>
           )}
-        </div>
-
-        {cured.length === 0 ? (
-          <div className="bg-white rounded-xl border p-6 text-center text-sm text-slate-400">
-            No discharged patients pending removal.
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {cured.map((p) => (
-              <div
-                key={p.id}
-                className="bg-white rounded-xl border p-4 flex items-center justify-between"
-              >
-                <div>
-                  <h3 className="font-semibold">{p.name}</h3>
-                  <p className="text-xs text-slate-500">
-                    Room {p.roomNumber} · Cured on{" "}
-                    {p.curedDate
-                      ? new Date(p.curedDate).toLocaleDateString()
-                      : "—"}
-                  </p>
-                  <p className="text-xs text-green-600 font-medium mt-1">
-                    ✓ Completed treatment — ready for system cleanup
-                  </p>
-                </div>
-                <button
-                  onClick={() => handleRemove(p.id)}
-                  className="px-4 py-1.5 bg-red-100 text-red-700 rounded-lg text-sm font-medium hover:bg-red-200 transition-colors"
-                >
-                  Remove
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -3,18 +3,20 @@
 import { useEffect, useState } from "react";
 import { getActivePatients, recordTemperature } from "@/lib/store";
 import { Patient } from "@/lib/types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 export default function NursePage() {
   const [patients, setPatients] = useState<Patient[]>([]);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const load = () => setPatients(getActivePatients());
-      window.addEventListener("quarantine-update", load);
-      window.dispatchEvent(new CustomEvent("quarantine-update"));
-      return () => window.removeEventListener("quarantine-update", load);
-    }
-  }, []);
   const [selectedId, setSelectedId] = useState("");
   const [temperature, setTemperature] = useState("");
   const [nurseName, setNurseName] = useState("");
@@ -24,7 +26,16 @@ export default function NursePage() {
   } | null>(null);
   const [loading, setLoading] = useState(false);
 
-  function handleSubmit(e: React.FormEvent) {
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const load = () => setPatients(getActivePatients());
+      window.addEventListener("quarantine-update", load);
+      window.dispatchEvent(new CustomEvent("quarantine-update"));
+      return () => window.removeEventListener("quarantine-update", load);
+    }
+  }, []);
+
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setMessage(null);
 
@@ -35,10 +46,7 @@ export default function NursePage() {
 
     const temp = parseFloat(temperature);
     if (isNaN(temp)) {
-      setMessage({
-        type: "error",
-        text: "Please enter a valid temperature.",
-      });
+      setMessage({ type: "error", text: "Please enter a valid temperature." });
       return;
     }
 
@@ -60,97 +68,89 @@ export default function NursePage() {
   }
 
   return (
-    <div className="p-6 max-w-2xl">
-      <h1 className="text-2xl font-bold mb-6">🌡️ Record Temperature</h1>
-      <p className="text-sm text-slate-500 mb-6">
-        Select a patient and record their daily temperature reading.
-      </p>
+    <div className="p-6 max-w-2xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">🌡️ Record Temperature</h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          Select a patient and record their daily temperature reading.
+        </p>
+      </div>
 
       {message && (
         <div
-          className={`mb-4 p-3 rounded-lg text-sm font-medium ${
+          className={`p-3 rounded-lg text-sm font-medium border ${
             message.type === "success"
-              ? "bg-green-100 text-green-800 border border-green-200"
-              : "bg-red-100 text-red-800 border border-red-200"
+              ? "bg-green-100 text-green-800 border-green-200"
+              : "bg-red-100 text-red-800 border-red-200"
           }`}
         >
           {message.text}
         </div>
       )}
 
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white rounded-xl border p-6 space-y-4"
-      >
-        <div>
-          <label className="block text-sm font-medium mb-1">
-            Patient <span className="text-red-500">*</span>
-          </label>
-          <select
-            value={selectedId}
-            onChange={(e) => setSelectedId(e.target.value)}
-            className="w-full px-3 py-2 border rounded-lg text-sm"
-            required
-          >
-            <option value="">— Select a patient —</option>
-            {patients.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} (Room {p.roomNumber})
-              </option>
-            ))}
-          </select>
-          {selectedId && (
-            <p className="text-xs text-slate-400 mt-1">
-              Selected: {patients.find((p) => p.id === selectedId)?.name}
-            </p>
-          )}
-        </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Temperature Reading</CardTitle>
+          <CardDescription>
+            Enter the patient&apos;s temperature for today
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="patient">Patient</Label>
+              <Select value={selectedId} onValueChange={(v) => v && setSelectedId(v)}>
+                <SelectTrigger id="patient">
+                  <SelectValue placeholder="Select a patient" />
+                </SelectTrigger>
+                <SelectContent>
+                  {patients.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name} (Room {p.roomNumber})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-        <div>
-          <label className="block text-sm font-medium mb-1">
-            Temperature (°C) <span className="text-red-500">*</span>
-          </label>
-          <input
-            type="number"
-            step="0.1"
-            min="34"
-            max="42"
-            value={temperature}
-            onChange={(e) => setTemperature(e.target.value)}
-            placeholder="e.g. 37.2"
-            className="w-full px-3 py-2 border rounded-lg text-sm"
-            required
-          />
-          <p className="text-xs text-slate-400 mt-1">
-            Valid range: 34°C – 42°C
-          </p>
-        </div>
+            <div className="space-y-2">
+              <Label htmlFor="temp">Temperature (°C)</Label>
+              <Input
+                id="temp"
+                type="number"
+                step="0.1"
+                min="34"
+                max="42"
+                value={temperature}
+                onChange={(e) => setTemperature(e.target.value)}
+                placeholder="e.g. 37.2"
+                required
+              />
+              <p className="text-xs text-muted-foreground">
+                Valid range: 34°C – 42°C
+              </p>
+            </div>
 
-        <div>
-          <label className="block text-sm font-medium mb-1">
-            Nurse Name <span className="text-red-500">*</span>
-          </label>
-          <input
-            type="text"
-            value={nurseName}
-            onChange={(e) => setNurseName(e.target.value)}
-            placeholder="e.g. Nurse Sarah"
-            className="w-full px-3 py-2 border rounded-lg text-sm"
-            required
-          />
-        </div>
+            <div className="space-y-2">
+              <Label htmlFor="nurse">Nurse Name</Label>
+              <Input
+                id="nurse"
+                value={nurseName}
+                onChange={(e) => setNurseName(e.target.value)}
+                placeholder="e.g. Nurse Sarah"
+                required
+              />
+            </div>
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors"
-        >
-          {loading ? "Recording..." : "Record Temperature"}
-        </button>
-      </form>
+            <Button type="submit" disabled={loading} className="w-full">
+              {loading ? "Recording..." : "Record Temperature"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
 
       {patients.length === 0 && (
-        <p className="mt-4 text-sm text-slate-500">
+        <p className="text-sm text-muted-foreground">
           No active patients. Admit a patient first.
         </p>
       )}

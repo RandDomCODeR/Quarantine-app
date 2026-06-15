@@ -11,6 +11,7 @@ import {
   getMortalityStats,
 } from "@/lib/store";
 import { MAX_ROOMS } from "@/lib/types";
+import { Card, CardContent } from "@/components/ui/card";
 
 function computeStats() {
   const all = getAllPatients();
@@ -88,96 +89,101 @@ export default function Dashboard() {
   if (!data) {
     return (
       <div className="p-6 max-w-6xl">
-      <h1 className="text-2xl font-bold mb-6">Dashboard</h1>
-        <p className="text-slate-400">Loading dashboard data...</p>
+        <h1 className="text-2xl font-bold mb-6">Dashboard</h1>
+        <p className="text-muted-foreground">Loading dashboard data...</p>
       </div>
     );
   }
 
-  return (
-    <div className="p-6 max-w-6xl">
-      <h1 className="text-2xl font-bold mb-6">Dashboard</h1>
+  const s = data.stats;
 
-      {data.mortalityWarning && data.stats.total > 0 && (
-        <div className="mb-6 p-4 bg-red-100 border border-red-300 rounded-xl text-red-800 font-medium">
-          ⚠ Mortality rate is {data.stats.mortalityRate.toFixed(1)}% — above the
+  return (
+    <div className="p-6 max-w-6xl space-y-6">
+      <h1 className="text-2xl font-bold">Dashboard</h1>
+
+      {data.mortalityWarning && s.total > 0 && (
+        <div className="p-4 bg-destructive/10 border border-destructive/30 rounded-xl text-destructive font-medium">
+          ⚠ Mortality rate is {s.mortalityRate.toFixed(1)}% — above the
           expected 15% threshold. Review treatment protocols.
         </div>
       )}
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard
           label="Total Patients"
-          value={data.stats.total}
-          sub={`Capacity: ${data.stats.active}/${MAX_ROOMS}`}
-          color="slate"
+          value={s.total}
+          sub={`Capacity: ${s.active}/${MAX_ROOMS}`}
         />
         <StatCard
           label="Active"
-          value={data.stats.active}
-          sub={`${data.stats.dischargeReady} ready for discharge`}
-          color="blue"
+          value={s.active}
+          sub={`${s.dischargeReady} ready for discharge`}
+          className="border-l-4 border-l-blue-500"
         />
         <StatCard
           label="Cured"
-          value={data.stats.cured}
-          sub={`${data.stats.successRate.toFixed(1)}% success rate`}
-          color="green"
+          value={s.cured}
+          sub={`${s.successRate.toFixed(1)}% success rate`}
+          className="border-l-4 border-l-green-500"
         />
         <StatCard
           label="Deceased"
-          value={data.stats.deceased}
-          sub={`${data.stats.mortalityRate.toFixed(1)}% mortality rate`}
-          color="red"
+          value={s.deceased}
+          sub={`${s.mortalityRate.toFixed(1)}% mortality rate`}
+          className="border-l-4 border-l-red-500"
         />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white rounded-xl border p-5">
-          <h2 className="font-semibold text-lg mb-4">Today&apos;s Activity</h2>
-          <div className="space-y-3">
-            <ActivityRow
-              label="Temperatures recorded"
-              done={data.stats.todayTemps}
-              total={data.stats.active}
-            />
-            <ActivityRow
-              label="Doctor visits completed"
-              done={data.stats.todayVisits}
-              total={data.stats.active}
-            />
-          </div>
-          {(data.stats.noTempToday > 0 || data.stats.noVisitToday > 0) && (
-            <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800">
-              {data.stats.noTempToday > 0 && (
-                <p>{data.stats.noTempToday} patient(s) need temperature reading today</p>
-              )}
-              {data.stats.noVisitToday > 0 && (
-                <p>{data.stats.noVisitToday} patient(s) need doctor visit today</p>
-              )}
+        <Card>
+          <CardContent className="p-5">
+            <h2 className="font-semibold text-lg mb-4">Today&apos;s Activity</h2>
+            <div className="space-y-3">
+              <ActivityRow
+                label="Temperatures recorded"
+                done={s.todayTemps}
+                total={s.active}
+              />
+              <ActivityRow
+                label="Doctor visits completed"
+                done={s.todayVisits}
+                total={s.active}
+              />
             </div>
-          )}
-        </div>
+            {(s.noTempToday > 0 || s.noVisitToday > 0) && (
+              <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800">
+                {s.noTempToday > 0 && (
+                  <p>{s.noTempToday} patient(s) need temperature reading today</p>
+                )}
+                {s.noVisitToday > 0 && (
+                  <p>{s.noVisitToday} patient(s) need doctor visit today</p>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         {data.attention.length > 0 && (
-          <div className="bg-white rounded-xl border p-5">
-            <h2 className="font-semibold text-lg mb-4">Needs Attention</h2>
-            <div className="space-y-2">
-              {data.attention.map((item) => (
-                <a
-                  key={item.id}
-                  href={`/patients/${item.id}`}
-                  className="block p-3 bg-red-50 border border-red-200 rounded-lg text-sm hover:bg-red-100 transition-colors"
-                >
-                  <span className="font-medium">{item.name}</span> (Room{" "}
-                  {item.room})
-                  <span className="block text-red-600 text-xs mt-1">
-                    {item.issue}
-                  </span>
-                </a>
-              ))}
-            </div>
-          </div>
+          <Card>
+            <CardContent className="p-5">
+              <h2 className="font-semibold text-lg mb-4">Needs Attention</h2>
+              <div className="space-y-2">
+                {data.attention.map((item) => (
+                  <a
+                    key={item.id}
+                    href={`/patients/${item.id}`}
+                    className="block p-3 bg-red-50 border border-red-200 rounded-lg text-sm hover:bg-red-100 transition-colors"
+                  >
+                    <span className="font-medium">{item.name}</span> (Room{" "}
+                    {item.room})
+                    <span className="block text-red-600 text-xs mt-1">
+                      {item.issue}
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
         )}
       </div>
     </div>
@@ -188,25 +194,21 @@ function StatCard({
   label,
   value,
   sub,
-  color,
+  className,
 }: {
   label: string;
   value: number;
   sub: string;
-  color: string;
+  className?: string;
 }) {
-  const colors: Record<string, string> = {
-    slate: "bg-slate-50 border-slate-200",
-    blue: "bg-blue-50 border-blue-200",
-    green: "bg-green-50 border-green-200",
-    red: "bg-red-50 border-red-200",
-  };
   return (
-    <div className={`rounded-xl border p-4 ${colors[color] || colors.slate}`}>
-      <div className="text-3xl font-bold">{value}</div>
-      <div className="text-sm text-slate-600 mt-1">{label}</div>
-      <div className="text-xs text-slate-500 mt-1">{sub}</div>
-    </div>
+    <Card className={className}>
+      <CardContent className="p-4">
+        <div className="text-3xl font-bold">{value}</div>
+        <div className="text-sm text-muted-foreground mt-1">{label}</div>
+        <div className="text-xs text-muted-foreground mt-1">{sub}</div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -228,9 +230,9 @@ function ActivityRow({
           {done}/{total}
         </span>
       </div>
-      <div className="w-full bg-slate-100 rounded-full h-2">
+      <div className="w-full bg-muted rounded-full h-2">
         <div
-          className="bg-blue-500 h-2 rounded-full transition-all"
+          className="bg-primary h-2 rounded-full transition-all"
           style={{ width: `${pct}%` }}
         />
       </div>

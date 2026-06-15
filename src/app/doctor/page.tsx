@@ -3,9 +3,29 @@
 import { useEffect, useState } from "react";
 import { getActivePatients, recordDoctorVisit } from "@/lib/store";
 import { Patient } from "@/lib/types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 export default function DoctorPage() {
   const [patients, setPatients] = useState<Patient[]>([]);
+  const [selectedId, setSelectedId] = useState("");
+  const [doctorName, setDoctorName] = useState("");
+  const [notes, setNotes] = useState("");
+  const [message, setMessage] = useState<{
+    type: "success" | "error" | "warning";
+    text: string;
+  } | null>(null);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -15,14 +35,6 @@ export default function DoctorPage() {
       return () => window.removeEventListener("quarantine-update", load);
     }
   }, []);
-  const [selectedId, setSelectedId] = useState("");
-  const [doctorName, setDoctorName] = useState("");
-  const [notes, setNotes] = useState("");
-  const [message, setMessage] = useState<{
-    type: "success" | "error" | "warning";
-    text: string;
-  } | null>(null);
-  const [loading, setLoading] = useState(false);
 
   const selectedPatient = patients.find((p) => p.id === selectedId);
   const today = new Date().toISOString().slice(0, 10);
@@ -67,15 +79,17 @@ export default function DoctorPage() {
   }
 
   return (
-    <div className="p-6 max-w-2xl">
-      <h1 className="text-2xl font-bold mb-6">🩺 Doctor Visit</h1>
-      <p className="text-sm text-slate-500 mb-6">
-        Record a doctor visit with treatment notes for a patient.
-      </p>
+    <div className="p-6 max-w-2xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">🩺 Doctor Visit</h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          Record a doctor visit with treatment notes for a patient.
+        </p>
+      </div>
 
       {message && (
         <div
-          className={`mb-4 p-3 rounded-lg text-sm font-medium border ${
+          className={`p-3 rounded-lg text-sm font-medium border ${
             message.type === "success"
               ? "bg-green-100 text-green-800 border-green-200"
               : message.type === "warning"
@@ -87,86 +101,81 @@ export default function DoctorPage() {
         </div>
       )}
 
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white rounded-xl border p-6 space-y-4"
-      >
-        <div>
-          <label className="block text-sm font-medium mb-1">
-            Patient <span className="text-red-500">*</span>
-          </label>
-          <select
-            value={selectedId}
-            onChange={(e) => setSelectedId(e.target.value)}
-            className="w-full px-3 py-2 border rounded-lg text-sm"
-            required
-          >
-            <option value="">— Select a patient —</option>
-            {patients.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} (Room {p.roomNumber})
-              </option>
-            ))}
-          </select>
-        </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Record Visit</CardTitle>
+          <CardDescription>
+            Enter examination details and treatment notes
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="patient">Patient</Label>
+              <Select value={selectedId} onValueChange={(v) => v && setSelectedId(v)}>
+                <SelectTrigger id="patient">
+                  <SelectValue placeholder="Select a patient" />
+                </SelectTrigger>
+                <SelectContent>
+                  {patients.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name} (Room {p.roomNumber})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-        {selectedPatient && (
-          <div className="p-3 bg-slate-50 rounded-lg text-sm">
-            <p>
-              <span className="font-medium">{selectedPatient.name}</span> · Room{" "}
-              {selectedPatient.roomNumber}
-            </p>
-            <p className="text-xs text-slate-500 mt-1">
-              {hasTodayTemp
-                ? `✓ Temperature recorded today: ${lastTemp?.temperature}°C`
-                : lastTemp
-                ? `Last temp: ${lastTemp.temperature}°C on ${lastTemp.date}`
-                : "No temperature records yet"}
-            </p>
-            {!hasTodayTemp && (
-              <p className="text-xs text-amber-600 mt-1 font-medium">
-                ⚠ Temperature not yet recorded today
-              </p>
+            {selectedPatient && (
+              <div className="p-3 bg-muted rounded-lg text-sm">
+                <p>
+                  <span className="font-medium">{selectedPatient.name}</span> · Room{" "}
+                  {selectedPatient.roomNumber}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {hasTodayTemp
+                    ? `✓ Temperature recorded today: ${lastTemp?.temperature}°C`
+                    : lastTemp
+                    ? `Last temp: ${lastTemp.temperature}°C on ${lastTemp.date}`
+                    : "No temperature records yet"}
+                </p>
+                {!hasTodayTemp && (
+                  <p className="text-xs text-amber-600 mt-1 font-medium">
+                    ⚠ Temperature not yet recorded today
+                  </p>
+                )}
+              </div>
             )}
-          </div>
-        )}
 
-        <div>
-          <label className="block text-sm font-medium mb-1">
-            Doctor Name <span className="text-red-500">*</span>
-          </label>
-          <input
-            type="text"
-            value={doctorName}
-            onChange={(e) => setDoctorName(e.target.value)}
-            placeholder="e.g. Dr. Smith"
-            className="w-full px-3 py-2 border rounded-lg text-sm"
-            required
-          />
-        </div>
+            <div className="space-y-2">
+              <Label htmlFor="doctor">Doctor Name</Label>
+              <Input
+                id="doctor"
+                value={doctorName}
+                onChange={(e) => setDoctorName(e.target.value)}
+                placeholder="e.g. Dr. Smith"
+                required
+              />
+            </div>
 
-        <div>
-          <label className="block text-sm font-medium mb-1">
-            Visit Notes <span className="text-red-500">*</span>
-          </label>
-          <textarea
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Diagnosis, treatment administered, observations..."
-            rows={4}
-            className="w-full px-3 py-2 border rounded-lg text-sm resize-none"
-            required
-          />
-        </div>
+            <div className="space-y-2">
+              <Label htmlFor="notes">Visit Notes</Label>
+              <Textarea
+                id="notes"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Diagnosis, treatment administered, observations..."
+                rows={4}
+                required
+              />
+            </div>
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors"
-        >
-          {loading ? "Recording..." : "Record Visit"}
-        </button>
-      </form>
+            <Button type="submit" disabled={loading} className="w-full">
+              {loading ? "Recording..." : "Record Visit"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   );
 }
