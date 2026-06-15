@@ -2,7 +2,7 @@
 
 import { Patient } from "./types";
 
-const SEED_KEY = "quarantine_app_seeded";
+const SEED_KEY = "quarantine_app_seeded_v2";
 
 const samplePatients: Patient[] = [
   {
